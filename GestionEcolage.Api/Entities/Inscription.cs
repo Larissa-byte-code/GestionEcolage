@@ -14,4 +14,5 @@ public class Inscription
     public AnneeScolaire AnneeScolaire { get; set; } = null!;
     public ICollection<HistoriqueChangementClasse> ChangementsClasse { get; set; } = [];
     public ICollection<Echeance> Echeances { get; set; } = [];
+    public ICollection<Paiement> Paiements { get; set; } = [];
 }

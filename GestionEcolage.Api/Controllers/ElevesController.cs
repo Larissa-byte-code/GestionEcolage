@@ -7,7 +7,9 @@ namespace GestionEcolage.Api.Controllers;
 
 [ApiController]
 [Route("api/eleves")]
-public class ElevesController(IEleveService eleveService) : ControllerBase
+public class ElevesController(
+    IEleveService eleveService,
+    IPaiementService paiementService) : ControllerBase
 {
     [HttpPost]
     public async Task<ActionResult<EleveResponse>> Create(
@@ -52,5 +54,15 @@ public class ElevesController(IEleveService eleveService) : ControllerBase
     {
         var lien = await eleveService.RattacherParentAsync(id, request, cancellationToken);
         return Created($"/api/eleves/{id}/parents/{lien.ParentId}", lien);
+    }
+
+    [HttpGet("{id:int}/situation")]
+    public async Task<ActionResult<SituationFinanciereResponse>> GetSituation(
+        int id,
+        [FromQuery] int? anneeScolaireId,
+        CancellationToken cancellationToken)
+    {
+        var situation = await paiementService.GetSituationEleveAsync(id, anneeScolaireId, cancellationToken);
+        return Ok(situation);
     }
 }

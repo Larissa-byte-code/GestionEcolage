@@ -34,6 +34,7 @@ builder.Services.AddScoped<IImportService, ImportService>();
 builder.Services.AddScoped<ITarifService, TarifService>();
 builder.Services.AddScoped<IEcheanceService, EcheanceService>();
 
+builder.Services.AddScoped<IPaiementService, PaiementService>();
 
 
 var app = builder.Build();

@@ -20,6 +20,10 @@ public class AppDbContext : DbContext
     public DbSet<HistoriqueChangementClasse> HistoriqueChangementsClasse => Set<HistoriqueChangementClasse>();
     public DbSet<Tarif> Tarifs => Set<Tarif>();
     public DbSet<Echeance> Echeances => Set<Echeance>();
+    public DbSet<Paiement> Paiements => Set<Paiement>();
+    public DbSet<AffectationPaiement> AffectationsPaiement => Set<AffectationPaiement>();
+
+
 
     // ---------- LES RÈGLES DE MAPPING ET DE RELATIONS ----------
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -207,5 +211,53 @@ public class AppDbContext : DbContext
                 .HasForeignKey(e => e.InscriptionId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
+                // ===== PAIEMENTS =====
+        modelBuilder.Entity<Paiement>(entity =>
+        {
+            entity.ToTable("Paiements");
+            entity.HasKey(p => p.Id);
+
+            entity.Property(p => p.NumeroRecu).HasMaxLength(20).IsRequired();
+            entity.HasIndex(p => p.NumeroRecu).IsUnique();
+
+            entity.Property(p => p.MontantTotal).HasPrecision(18, 2).IsRequired();
+            entity.Property(p => p.DatePaiement).IsRequired();
+            entity.Property(p => p.Mode).HasConversion<string>().HasMaxLength(20).IsRequired();
+            entity.Property(p => p.Reference).HasMaxLength(100);
+            entity.Property(p => p.Notes).HasMaxLength(250);
+
+            entity.Property(p => p.EstAnnule).IsRequired();
+            entity.Property(p => p.MotifAnnulation).HasMaxLength(250);
+
+            entity.HasOne(p => p.Inscription)
+                .WithMany(i => i.Paiements)
+                .HasForeignKey(p => p.InscriptionId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(p => p.Parent)
+                .WithMany()
+                .HasForeignKey(p => p.ParentId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // ===== AFFECTATIONS DE PAIEMENT =====
+        modelBuilder.Entity<AffectationPaiement>(entity =>
+        {
+            entity.ToTable("AffectationsPaiement");
+            entity.HasKey(a => a.Id);
+
+            entity.Property(a => a.MontantAffecte).HasPrecision(18, 2).IsRequired();
+
+            entity.HasOne(a => a.Paiement)
+                .WithMany(p => p.Affectations)
+                .HasForeignKey(a => a.PaiementId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(a => a.Echeance)
+                .WithMany(e => e.Affectations)
+                .HasForeignKey(a => a.EcheanceId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
     }
 }

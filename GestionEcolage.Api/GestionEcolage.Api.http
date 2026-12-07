@@ -299,3 +299,65 @@ POST {{baseUrl}}/api/inscriptions/1/generer-echeances
 
 ### 37. Générer les 10 mensualités de l'inscription 3 (élève en 6eA -> 10 mois x 110 000 Ar)
 POST {{baseUrl}}/api/inscriptions/3/generer-echeances
+### =========================================================================
+### ÉTAPE 5 : PAIEMENTS COMPLETS (1 MOIS OU PLUSIEURS MOIS D'AVANCE) & REÇUS
+### =========================================================================
+
+### 38. Encaisser 1 mois d'écolage en Espèces pour l'inscription 1 (Septembre 2026 = 100 000 Ar) -> Reçu 2026-000001
+POST {{baseUrl}}/api/paiements
+Content-Type: application/json
+
+{
+  "inscriptionId": 1,
+  "nombreMois": 1,
+  "mode": "Especes",
+  "notes": "Paiement rentrée septembre"
+}
+
+### 39. Encaisser 3 mois d'avance par Mobile Money (Oct, Nov, Déc 2026 = 300 000 Ar) -> Reçu 2026-000002
+POST {{baseUrl}}/api/paiements
+Content-Type: application/json
+
+{
+  "inscriptionId": 1,
+  "nombreMois": 3,
+  "mode": "MobileMoney",
+  "reference": "MVOLA-987654321",
+  "notes": "Avance 1er trimestre"
+}
+
+### 40. Tenter un paiement Mobile Money sans référence -> Attendu : 400 Bad Request
+POST {{baseUrl}}/api/paiements
+Content-Type: application/json
+
+{
+  "inscriptionId": 1,
+  "nombreMois": 1,
+  "mode": "MobileMoney"
+}
+
+### 41. Tenter de payer 8 mois alors qu'il ne reste que 6 mois impayés (refus trop-perçu) -> Attendu : 400 Bad Request
+POST {{baseUrl}}/api/paiements
+Content-Type: application/json
+
+{
+  "inscriptionId": 1,
+  "nombreMois": 8,
+  "mode": "Especes"
+}
+
+### 42. Consulter la situation financière de l'élève 1 (400 000 Ar payés, 600 000 Ar restants) -> Attendu : 200 OK
+GET {{baseUrl}}/api/eleves/1/situation
+Accept: application/json
+
+### 43. Consulter la situation globale d'un parent (fratrie de 2 enfants, parent 2) -> Attendu : 200 OK
+GET {{baseUrl}}/api/parents/2/situation
+Accept: application/json
+
+### 44. Annuler le paiement 2 (reçu 2026-000002) avec motif -> Attendu : 200 OK (Oct, Nov, Déc redeviennent impayés)
+POST {{baseUrl}}/api/paiements/2/annuler
+Content-Type: application/json
+
+{
+  "motifAnnulation": "Erreur de saisie sur la référence Mobile Money"
+}

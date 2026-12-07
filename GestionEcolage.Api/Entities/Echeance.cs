@@ -1,7 +1,6 @@
 // GestionEcolage.Api/Entities/Echeance.cs
 namespace GestionEcolage.Api.Entities;
 
-// Mensualité d'écolage (Septembre à Juin), payable au plus tard le 5 du mois
 public class Echeance
 {
     public int Id { get; set; }
@@ -17,4 +16,5 @@ public class Echeance
     public decimal ResteAPayer => MontantDu - MontantPaye;
 
     public Inscription Inscription { get; set; } = null!;
+    public ICollection<AffectationPaiement> Affectations { get; set; } = [];
 }
