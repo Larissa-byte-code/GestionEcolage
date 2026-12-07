@@ -1,0 +1,124 @@
+### GestionEcolage.Api/GestionEcolage.Api.http
+@baseUrl = http://localhost:5248
+
+### 1. Lister les années scolaires (liste vide au démarrage) -> Attendu : 200 OK
+GET {{baseUrl}}/api/annees-scolaires
+Accept: application/json
+
+### 2. Lister les classes sans année courante définie -> Attendu : 200 OK (liste vide paginée)
+GET {{baseUrl}}/api/classes
+Accept: application/json
+
+### 3. Créer une année scolaire avec format invalide -> Attendu : 400 Bad Request
+POST {{baseUrl}}/api/annees-scolaires
+Content-Type: application/json
+
+{
+  "libelle": "2026/2027",
+  "dateDebut": "2026-09-01",
+  "dateFin": "2027-06-30"
+}
+
+### 4. Créer une année scolaire avec date de fin antérieure à la date de début -> Attendu : 400 Bad Request
+POST {{baseUrl}}/api/annees-scolaires
+Content-Type: application/json
+
+{
+  "libelle": "2026-2027",
+  "dateDebut": "2026-09-01",
+  "dateFin": "2026-08-01"
+}
+
+### 5. Créer l'année scolaire 2026-2027 -> Attendu : 201 Created (avec en-tête Location)
+POST {{baseUrl}}/api/annees-scolaires
+Content-Type: application/json
+
+{
+  "libelle": "2026-2027",
+  "dateDebut": "2026-09-01",
+  "dateFin": "2027-06-30"
+}
+
+### 6. Créer à nouveau l'année scolaire 2026-2027 (doublon) -> Attendu : 409 Conflict
+POST {{baseUrl}}/api/annees-scolaires
+Content-Type: application/json
+
+{
+  "libelle": "2026-2027",
+  "dateDebut": "2026-09-01",
+  "dateFin": "2027-06-30"
+}
+
+### 7. Définir une année scolaire inexistante comme courante -> Attendu : 404 Not Found
+PUT {{baseUrl}}/api/annees-scolaires/999/courante
+
+### 8. Définir l'année scolaire 1 (2026-2027) comme courante -> Attendu : 204 No Content
+PUT {{baseUrl}}/api/annees-scolaires/1/courante
+
+### 9. Créer une classe pour une année inexistante -> Attendu : 404 Not Found
+POST {{baseUrl}}/api/classes
+Content-Type: application/json
+
+{
+  "anneeScolaireId": 999,
+  "niveau": "CP",
+  "section": "A"
+}
+
+### 10. Créer une classe avec un niveau inconnu -> Attendu : 400 Bad Request
+POST {{baseUrl}}/api/classes
+Content-Type: application/json
+
+{
+  "anneeScolaireId": 1,
+  "niveau": "NiveauInconnu",
+  "section": "A"
+}
+
+### 11. Créer la classe CPA (CP + A) -> Attendu : 201 Created (nom = "CPA", niveauLibelle = "CP")
+POST {{baseUrl}}/api/classes
+Content-Type: application/json
+
+{
+  "anneeScolaireId": 1,
+  "niveau": "CP",
+  "section": "A"
+}
+
+### 12. Créer la classe CPB (CP + B) -> Attendu : 201 Created (nom = "CPB")
+POST {{baseUrl}}/api/classes
+Content-Type: application/json
+
+{
+  "anneeScolaireId": 1,
+  "niveau": "CP",
+  "section": "B"
+}
+
+### 13. Créer la classe 6eA (Sixieme + A) -> Attendu : 201 Created (nom = "6eA", niveauLibelle = "6e")
+POST {{baseUrl}}/api/classes
+Content-Type: application/json
+
+{
+  "anneeScolaireId": 1,
+  "niveau": "Sixieme",
+  "section": "A"
+}
+
+### 14. Créer à nouveau la classe CPA (doublon) -> Attendu : 409 Conflict
+POST {{baseUrl}}/api/classes
+Content-Type: application/json
+
+{
+  "anneeScolaireId": 1,
+  "niveau": "CP",
+  "section": "A"
+}
+
+### 15. Lister les classes de l'année courante (triées par niveau puis section) -> Attendu : 200 OK (CPA, CPB, 6eA)
+GET {{baseUrl}}/api/classes
+Accept: application/json
+
+### 16. Lister les classes avec filtre sur le niveau CP et pagination hors bornes -> Attendu : 200 OK (page = 1, pageSize = 50)
+GET {{baseUrl}}/api/classes?niveau=CP&page=-2&pageSize=200
+Accept: application/json
