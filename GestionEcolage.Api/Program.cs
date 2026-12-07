@@ -75,6 +75,21 @@ builder.Services.AddScoped<IEtatPdfService, EtatPdfService>();
 builder.Services.AddScoped<IAuditService, AuditService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("FrontEndPolicy", policy =>
+    {
+        policy.WithOrigins(
+                "http://localhost:3000",
+                "http://localhost:4200",
+                "http://localhost:5173",
+                "http://localhost:8080")
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .WithExposedHeaders("Content-Disposition");
+    });
+});
+
 var app = builder.Build();
 
 // 7. Création automatique du compte initial Direction si la table Utilisateurs est vide
@@ -86,6 +101,7 @@ using (var scope = app.Services.CreateScope())
 
 app.UseExceptionHandler();
 app.UseHttpsRedirection();
+app.UseCors("FrontEndPolicy");
 
 app.UseAuthentication();
 app.UseAuthorization();
