@@ -29,6 +29,9 @@ builder.Services.AddScoped<IClasseService, ClasseService>();
 builder.Services.AddScoped<IEleveService, EleveService>();
 builder.Services.AddScoped<IParentService, ParentService>();
 builder.Services.AddScoped<IInscriptionService, InscriptionService>();
+builder.Services.AddScoped<IImportService, ImportService>();
+
+
 
 
 var app = builder.Build();

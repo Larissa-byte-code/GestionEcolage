@@ -208,3 +208,46 @@ Content-Type: application/json
   "nouvelleClasseId": 2,
   "motif": "Rééquilibrage des effectifs CPA / CPB"
 }
+### =========================================================================
+### ÉTAPE 3 : IMPORT EXCEL (.XLSX) DES ÉLÈVES, PARENTS ET INSCRIPTIONS
+### =========================================================================
+
+### 26. Télécharger le fichier modèle Excel pré-rempli -> Attendu : 200 OK (fichier .xlsx)
+GET {{baseUrl}}/api/import/eleves/modele
+
+### 27. Tenter un import sans envoyer de fichier -> Attendu : 400 Bad Request
+POST {{baseUrl}}/api/import/eleves?simuler=true
+
+### 28. Simuler l'import du fichier Excel (validation ligne par ligne) -> Attendu : 200 OK (importEffectue = false)
+# Enregistrez d'abord la réponse de la requête 26 sous "Modele_Import_Eleves.xlsx" à la racine de GestionEcolage.Api
+POST {{baseUrl}}/api/import/eleves?simuler=true
+Content-Type: multipart/form-data; boundary=BoundaryImportExcel
+
+--BoundaryImportExcel
+Content-Disposition: form-data; name="fichier"; filename="Modele_Import_Eleves.xlsx"
+Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+
+< ./Modele_Import_Eleves.xlsx
+--BoundaryImportExcel--
+
+### 29. Exécuter l'import réel en une seule transaction -> Attendu : 200 OK (importEffectue = true, 2 élèves créés)
+POST {{baseUrl}}/api/import/eleves?simuler=false
+Content-Type: multipart/form-data; boundary=BoundaryImportExcel
+
+--BoundaryImportExcel
+Content-Disposition: form-data; name="fichier"; filename="Modele_Import_Eleves.xlsx"
+Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+
+< ./Modele_Import_Eleves.xlsx
+--BoundaryImportExcel--
+
+### 30. Relancer l'import du même fichier (détection des doublons de matricules) -> Attendu : 200 OK (lignesEnErreurCount = 2)
+POST {{baseUrl}}/api/import/eleves?simuler=true
+Content-Type: multipart/form-data; boundary=BoundaryImportExcel
+
+--BoundaryImportExcel
+Content-Disposition: form-data; name="fichier"; filename="Modele_Import_Eleves.xlsx"
+Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+
+< ./Modele_Import_Eleves.xlsx
+--BoundaryImportExcel--
