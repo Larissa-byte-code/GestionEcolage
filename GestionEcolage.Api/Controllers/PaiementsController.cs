@@ -7,7 +7,9 @@ namespace GestionEcolage.Api.Controllers;
 
 [ApiController]
 [Route("api/paiements")]
-public class PaiementsController(IPaiementService paiementService) : ControllerBase
+public class PaiementsController(
+    IPaiementService paiementService,
+    IEtatPdfService etatPdfService) : ControllerBase
 {
     [HttpPost]
     public async Task<ActionResult<PaiementResponse>> Create(
@@ -35,5 +37,13 @@ public class PaiementsController(IPaiementService paiementService) : ControllerB
     {
         var annule = await paiementService.AnnulerAsync(id, request, cancellationToken);
         return Ok(annule);
+    }
+
+    // Télécharge le reçu officiel PDF en 2 exemplaires (Parent + Souche École)
+    [HttpGet("{id:int}/recu")]
+    public async Task<IActionResult> TelechargerRecuPdf(int id, CancellationToken cancellationToken)
+    {
+        var (contenu, nomFichier) = await etatPdfService.GenererRecuPdfAsync(id, cancellationToken);
+        return File(contenu, "application/pdf", nomFichier);
     }
 }

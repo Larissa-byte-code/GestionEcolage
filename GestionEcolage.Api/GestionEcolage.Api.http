@@ -361,3 +361,26 @@ Content-Type: application/json
 {
   "motifAnnulation": "Erreur de saisie sur la référence Mobile Money"
 }
+### =========================================================================
+### ÉTAPE 6 : ÉTATS FINANCIERS & DOCUMENTS PDF (QUESTPDF)
+### =========================================================================
+
+### 45. Télécharger le reçu officiel PDF en 2 exemplaires (Reçu 2026-000001) -> Attendu : 200 OK (application/pdf)
+GET {{baseUrl}}/api/paiements/1/recu
+
+### 46. Télécharger la liste imprimable des élèves de la classe CPB avec signature -> Attendu : 200 OK (application/pdf)
+GET {{baseUrl}}/api/classes/2/liste
+
+### 47. Consulter l'état des impayés en JSON -> Attendu : 200 OK
+GET {{baseUrl}}/api/etats/impayes
+Accept: application/json
+
+### 48. Télécharger l'état des impayés en PDF -> Attendu : 200 OK (application/pdf)
+GET {{baseUrl}}/api/etats/impayes/pdf
+
+### 49. Consulter le journal des encaissements (sous-totaux Espèces & Mobile Money) -> Attendu : 200 OK
+GET {{baseUrl}}/api/etats/encaissements
+Accept: application/json
+
+### 50. Télécharger le journal des encaissements en PDF -> Attendu : 200 OK (application/pdf)
+GET {{baseUrl}}/api/etats/encaissements/pdf

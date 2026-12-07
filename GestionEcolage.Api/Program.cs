@@ -1,9 +1,15 @@
 // GestionEcolage.Api/Program.cs
+
 using System.Text.Json.Serialization;
 using GestionEcolage.Api.Data;
 using GestionEcolage.Api.Exceptions;
 using GestionEcolage.Api.Services;
 using Microsoft.EntityFrameworkCore;
+using QuestPDF.Infrastructure;
+
+QuestPDF.Settings.License = LicenseType.Community;
+QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -33,6 +39,7 @@ builder.Services.AddScoped<IImportService, ImportService>();
 
 builder.Services.AddScoped<ITarifService, TarifService>();
 builder.Services.AddScoped<IEcheanceService, EcheanceService>();
+builder.Services.AddScoped<IEtatPdfService, EtatPdfService>();
 
 builder.Services.AddScoped<IPaiementService, PaiementService>();
 

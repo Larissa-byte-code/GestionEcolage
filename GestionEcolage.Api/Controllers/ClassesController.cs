@@ -7,9 +7,10 @@ namespace GestionEcolage.Api.Controllers;
 
 [ApiController]
 [Route("api/classes")]
-public class ClassesController(IClasseService classeService) : ControllerBase
+public class ClassesController(
+    IClasseService classeService,
+    IEtatPdfService etatPdfService) : ControllerBase
 {
-    // Crée une nouvelle classe pour une année scolaire donnée (201 Created)
     [HttpPost]
     public async Task<ActionResult<ClasseResponse>> Create(
         [FromBody] CreateClasseRequest request,
@@ -19,16 +20,15 @@ public class ClassesController(IClasseService classeService) : ControllerBase
         return CreatedAtAction(nameof(GetAll), new { id = created.Id }, created);
     }
 
-    // Renvoie la liste paginée des classes (filtrable par année scolaire et niveau)
     [HttpGet]
     public async Task<ActionResult<PagedResponse<ClasseResponse>>> GetAll(
         [FromQuery] ClasseListQuery query,
         CancellationToken cancellationToken)
     {
-        var pagedClasses = await classeService.GetPagedAsync(query, cancellationToken);
-        return Ok(pagedClasses);
+        var result = await classeService.GetPagedAsync(query, cancellationToken);
+        return Ok(result);
     }
-        // Retourne les élèves inscrits dans une classe avec leur parent principal, adresse et téléphone
+
     [HttpGet("{id:int}/eleves")]
     public async Task<ActionResult<IReadOnlyList<EleveClasseResponse>>> GetEleves(
         int id,
@@ -38,4 +38,11 @@ public class ClassesController(IClasseService classeService) : ControllerBase
         return Ok(eleves);
     }
 
+    // Télécharge la liste imprimable PDF des élèves d'une classe avec parent, téléphone, adresse et colonne signature
+    [HttpGet("{id:int}/liste")]
+    public async Task<IActionResult> TelechargerListePdf(int id, CancellationToken cancellationToken)
+    {
+        var (contenu, nomFichier) = await etatPdfService.GenererListeClassePdfAsync(id, cancellationToken);
+        return File(contenu, "application/pdf", nomFichier);
+    }
 }
