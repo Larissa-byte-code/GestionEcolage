@@ -9,9 +9,7 @@ public class AnneeScolaire
     public DateOnly DateFin { get; set; }
     public bool EstCourante { get; set; }
 
-    // Navigation vers les classes rattachées à cette année scolaire
     public ICollection<Classe> Classes { get; set; } = [];
-    
     public ICollection<Inscription> Inscriptions { get; set; } = [];
-
+    public ICollection<Tarif> Tarifs { get; set; } = [];
 }

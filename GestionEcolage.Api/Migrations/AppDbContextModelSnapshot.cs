@@ -83,6 +83,52 @@ namespace GestionEcolage.Api.Migrations
                     b.ToTable("Classes", (string)null);
                 });
 
+            modelBuilder.Entity("GestionEcolage.Api.Entities.Echeance", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Annee")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("DateEcheance")
+                        .HasColumnType("date");
+
+                    b.Property<int>("InscriptionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Libelle")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<int>("Mois")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("MontantDu")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("MontantPaye")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Statut")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InscriptionId", "Annee", "Mois")
+                        .IsUnique();
+
+                    b.ToTable("Echeances", (string)null);
+                });
+
             modelBuilder.Entity("GestionEcolage.Api.Entities.Eleve", b =>
                 {
                     b.Property<int>("Id")
@@ -260,6 +306,34 @@ namespace GestionEcolage.Api.Migrations
                     b.ToTable("Parents", (string)null);
                 });
 
+            modelBuilder.Entity("GestionEcolage.Api.Entities.Tarif", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AnneeScolaireId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Cycle")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<decimal>("MontantMensuel")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AnneeScolaireId", "Cycle")
+                        .IsUnique();
+
+                    b.ToTable("Tarifs", (string)null);
+                });
+
             modelBuilder.Entity("GestionEcolage.Api.Entities.Classe", b =>
                 {
                     b.HasOne("GestionEcolage.Api.Entities.AnneeScolaire", "AnneeScolaire")
@@ -269,6 +343,17 @@ namespace GestionEcolage.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("AnneeScolaire");
+                });
+
+            modelBuilder.Entity("GestionEcolage.Api.Entities.Echeance", b =>
+                {
+                    b.HasOne("GestionEcolage.Api.Entities.Inscription", "Inscription")
+                        .WithMany("Echeances")
+                        .HasForeignKey("InscriptionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Inscription");
                 });
 
             modelBuilder.Entity("GestionEcolage.Api.Entities.EleveParent", b =>
@@ -344,11 +429,24 @@ namespace GestionEcolage.Api.Migrations
                     b.Navigation("Eleve");
                 });
 
+            modelBuilder.Entity("GestionEcolage.Api.Entities.Tarif", b =>
+                {
+                    b.HasOne("GestionEcolage.Api.Entities.AnneeScolaire", "AnneeScolaire")
+                        .WithMany("Tarifs")
+                        .HasForeignKey("AnneeScolaireId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("AnneeScolaire");
+                });
+
             modelBuilder.Entity("GestionEcolage.Api.Entities.AnneeScolaire", b =>
                 {
                     b.Navigation("Classes");
 
                     b.Navigation("Inscriptions");
+
+                    b.Navigation("Tarifs");
                 });
 
             modelBuilder.Entity("GestionEcolage.Api.Entities.Classe", b =>
@@ -366,6 +464,8 @@ namespace GestionEcolage.Api.Migrations
             modelBuilder.Entity("GestionEcolage.Api.Entities.Inscription", b =>
                 {
                     b.Navigation("ChangementsClasse");
+
+                    b.Navigation("Echeances");
                 });
 
             modelBuilder.Entity("GestionEcolage.Api.Entities.Parent", b =>

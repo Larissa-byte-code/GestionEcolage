@@ -7,7 +7,9 @@ namespace GestionEcolage.Api.Controllers;
 
 [ApiController]
 [Route("api/inscriptions")]
-public class InscriptionsController(IInscriptionService inscriptionService) : ControllerBase
+public class InscriptionsController(
+    IInscriptionService inscriptionService,
+    IEcheanceService echeanceService) : ControllerBase
 {
     [HttpPost]
     public async Task<ActionResult<InscriptionResponse>> Create(
@@ -26,5 +28,25 @@ public class InscriptionsController(IInscriptionService inscriptionService) : Co
     {
         var updated = await inscriptionService.ChangerClasseAsync(id, request, cancellationToken);
         return Ok(updated);
+    }
+
+    // Génère les 10 mensualités (Septembre à Juin, payables au plus tard le 5 du mois)
+    [HttpPost("{id:int}/generer-echeances")]
+    public async Task<ActionResult<IReadOnlyList<EcheanceResponse>>> GenererEcheances(
+        int id,
+        CancellationToken cancellationToken)
+    {
+        var echeances = await echeanceService.GenererEcheancesPourInscriptionAsync(id, cancellationToken);
+        return Ok(echeances);
+    }
+
+    // Liste les 10 échéances mensuelles d'une inscription
+    [HttpGet("{id:int}/echeances")]
+    public async Task<ActionResult<IReadOnlyList<EcheanceResponse>>> GetEcheances(
+        int id,
+        CancellationToken cancellationToken)
+    {
+        var echeances = await echeanceService.GetEcheancesByInscriptionAsync(id, cancellationToken);
+        return Ok(echeances);
     }
 }

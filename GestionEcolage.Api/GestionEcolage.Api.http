@@ -251,3 +251,51 @@ Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
 
 < ./Modele_Import_Eleves.xlsx
 --BoundaryImportExcel--
+
+
+### =========================================================================
+### ÉTAPE 4 : TARIFS D'ÉCOLAGE (3 CYCLES) ET ÉCHÉANCES MENSUELLES (LE 5 DU MOIS)
+### =========================================================================
+
+### 31. Configurer l'écolage Préscolaire & Primaire (TPS - CM2) = 100 000 Ar -> Attendu : 200 OK
+PUT {{baseUrl}}/api/tarifs
+Content-Type: application/json
+
+{
+  "anneeScolaireId": 1,
+  "cycle": "PrescolairePrimaire",
+  "montantMensuel": 100000
+}
+
+### 32. Configurer l'écolage Collège (6e - 3e) = 110 000 Ar -> Attendu : 200 OK
+PUT {{baseUrl}}/api/tarifs
+Content-Type: application/json
+
+{
+  "anneeScolaireId": 1,
+  "cycle": "College",
+  "montantMensuel": 110000
+}
+
+### 33. Configurer l'écolage Lycée (Seconde - Terminale) = 120 000 Ar -> Attendu : 200 OK
+PUT {{baseUrl}}/api/tarifs
+Content-Type: application/json
+
+{
+  "anneeScolaireId": 1,
+  "cycle": "Lycee",
+  "montantMensuel": 120000
+}
+
+### 34. Lister les 3 tarifs configurés -> Attendu : 200 OK
+GET {{baseUrl}}/api/tarifs
+Accept: application/json
+
+### 35. Générer les 10 mensualités de l'inscription 1 (élève en CPB -> 10 mois x 100 000 Ar, échéance le 5 du mois)
+POST {{baseUrl}}/api/inscriptions/1/generer-echeances
+
+### 36. Relancer la génération sur l'inscription 1 (vérification anti-doublon) -> Toujours 10 mensualités
+POST {{baseUrl}}/api/inscriptions/1/generer-echeances
+
+### 37. Générer les 10 mensualités de l'inscription 3 (élève en 6eA -> 10 mois x 110 000 Ar)
+POST {{baseUrl}}/api/inscriptions/3/generer-echeances

@@ -8,7 +8,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GestionEcolage.Api.Services;
 
-public class InscriptionService(AppDbContext db) : IInscriptionService
+public class InscriptionService(
+    AppDbContext db,
+    IEcheanceService echeanceService) : IInscriptionService
 {
     public async Task<InscriptionResponse> CreateAsync(
         CreateInscriptionRequest request,
@@ -28,7 +30,6 @@ public class InscriptionService(AppDbContext db) : IInscriptionService
             .FirstOrDefaultAsync(c => c.Id == request.ClasseId, cancellationToken)
             ?? throw new NotFoundException($"La classe avec l'identifiant {request.ClasseId} est introuvable.");
 
-        // Un élève ne peut avoir qu'une seule inscription par année scolaire
         var dejaInscritCetteAnnee = await db.Inscriptions
             .AsNoTracking()
             .AnyAsync(i => i.EleveId == request.EleveId && i.AnneeScolaireId == classe.AnneeScolaireId, cancellationToken);
@@ -57,6 +58,17 @@ public class InscriptionService(AppDbContext db) : IInscriptionService
         {
             throw new ConflictException(
                 $"L'élève '{eleve.Matricule}' est déjà inscrit pour cette année scolaire.");
+        }
+
+        // Génération automatique des 10 mensualités si le tarif du cycle est déjà configuré
+        var cycle = classe.Niveau.GetCycle();
+        var tarifConfigure = await db.Tarifs
+            .AsNoTracking()
+            .AnyAsync(t => t.AnneeScolaireId == classe.AnneeScolaireId && t.Cycle == cycle, cancellationToken);
+
+        if (tarifConfigure)
+        {
+            await echeanceService.GenererEcheancesPourInscriptionAsync(inscription.Id, cancellationToken);
         }
 
         return new InscriptionResponse
@@ -100,7 +112,6 @@ public class InscriptionService(AppDbContext db) : IInscriptionService
             throw new BusinessRuleException("L'élève est déjà affecté à cette classe.");
         }
 
-        // Enregistrement dans la table d'historique avant modification de l'inscription
         var historique = new HistoriqueChangementClasse
         {
             InscriptionId = inscription.Id,

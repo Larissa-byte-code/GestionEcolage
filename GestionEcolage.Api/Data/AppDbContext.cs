@@ -18,6 +18,8 @@ public class AppDbContext : DbContext
     public DbSet<EleveParent> EleveParents => Set<EleveParent>();
     public DbSet<Inscription> Inscriptions => Set<Inscription>();
     public DbSet<HistoriqueChangementClasse> HistoriqueChangementsClasse => Set<HistoriqueChangementClasse>();
+    public DbSet<Tarif> Tarifs => Set<Tarif>();
+    public DbSet<Echeance> Echeances => Set<Echeance>();
 
     // ---------- LES RÈGLES DE MAPPING ET DE RELATIONS ----------
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -37,7 +39,6 @@ public class AppDbContext : DbContext
             entity.Property(a => a.DateFin).HasColumnType("date").IsRequired();
             entity.Property(a => a.EstCourante).IsRequired();
 
-            // Une seule année courante à la fois
             entity.HasIndex(a => a.EstCourante)
                 .IsUnique()
                 .HasFilter("[EstCourante] = 1");
@@ -95,13 +96,11 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<EleveParent>(entity =>
         {
             entity.ToTable("EleveParents");
-            // Clé primaire composée : un parent ne peut pas être rattaché deux fois au même élève
             entity.HasKey(ep => new { ep.EleveId, ep.ParentId });
 
             entity.Property(ep => ep.Lien).HasConversion<string>().HasMaxLength(20).IsRequired();
             entity.Property(ep => ep.EstContactPrincipal).IsRequired();
 
-            // Index unique filtré : garantit un seul contact principal par élève
             entity.HasIndex(ep => ep.EleveId)
                 .IsUnique()
                 .HasFilter("[EstContactPrincipal] = 1");
@@ -125,7 +124,6 @@ public class AppDbContext : DbContext
 
             entity.Property(i => i.DateInscription).HasColumnType("date").IsRequired();
 
-            // Un élève ne peut avoir qu'une seule inscription par année scolaire
             entity.HasIndex(i => new { i.EleveId, i.AnneeScolaireId }).IsUnique();
 
             entity.HasOne(i => i.Eleve)
@@ -166,6 +164,47 @@ public class AppDbContext : DbContext
             entity.HasOne(h => h.NouvelleClasse)
                 .WithMany()
                 .HasForeignKey(h => h.NouvelleClasseId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // ===== TARIFS D'ÉCOLAGE (3 CYCLES : PRIMAIRE, COLLÈGE, LYCÉE) =====
+        modelBuilder.Entity<Tarif>(entity =>
+        {
+            entity.ToTable("Tarifs");
+            entity.HasKey(t => t.Id);
+
+            entity.Property(t => t.Cycle).HasConversion<string>().HasMaxLength(30).IsRequired();
+            entity.Property(t => t.MontantMensuel).HasPrecision(18, 2).IsRequired();
+
+            // Un seul tarif mensuel par cycle et par année scolaire
+            entity.HasIndex(t => new { t.AnneeScolaireId, t.Cycle }).IsUnique();
+
+            entity.HasOne(t => t.AnneeScolaire)
+                .WithMany(a => a.Tarifs)
+                .HasForeignKey(t => t.AnneeScolaireId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // ===== ÉCHÉANCES MENSUELLES (PAYABLES AU PLUS TARD LE 5 DU MOIS) =====
+        modelBuilder.Entity<Echeance>(entity =>
+        {
+            entity.ToTable("Echeances");
+            entity.HasKey(e => e.Id);
+
+            entity.Property(e => e.Libelle).HasMaxLength(120).IsRequired();
+            entity.Property(e => e.MontantDu).HasPrecision(18, 2).IsRequired();
+            entity.Property(e => e.MontantPaye).HasPrecision(18, 2).IsRequired();
+            entity.Property(e => e.DateEcheance).HasColumnType("date").IsRequired();
+            entity.Property(e => e.Statut).HasConversion<string>().HasMaxLength(20).IsRequired();
+
+            entity.Ignore(e => e.ResteAPayer);
+
+            // Une seule échéance par mois et par inscription
+            entity.HasIndex(e => new { e.InscriptionId, e.Annee, e.Mois }).IsUnique();
+
+            entity.HasOne(e => e.Inscription)
+                .WithMany(i => i.Echeances)
+                .HasForeignKey(e => e.InscriptionId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
     }

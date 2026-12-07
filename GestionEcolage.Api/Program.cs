@@ -31,6 +31,8 @@ builder.Services.AddScoped<IParentService, ParentService>();
 builder.Services.AddScoped<IInscriptionService, InscriptionService>();
 builder.Services.AddScoped<IImportService, ImportService>();
 
+builder.Services.AddScoped<ITarifService, TarifService>();
+builder.Services.AddScoped<IEcheanceService, EcheanceService>();
 
 
 
