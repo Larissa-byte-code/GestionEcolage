@@ -13,4 +13,5 @@ public class Classe
 
     // Propriété calculée non enregistrée en base (ex: CP + A => "CPA")
     public string Nom => $"{Niveau.GetLibelle()}{Section}";
+    public ICollection<Inscription> Inscriptions { get; set; } = [];
 }

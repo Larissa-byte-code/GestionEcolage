@@ -122,3 +122,89 @@ Accept: application/json
 ### 16. Lister les classes avec filtre sur le niveau CP et pagination hors bornes -> Attendu : 200 OK (page = 1, pageSize = 50)
 GET {{baseUrl}}/api/classes?niveau=CP&page=-2&pageSize=200
 Accept: application/json
+### =========================================================================
+### ÉTAPE 2 : ÉLÈVES, PARENTS ET INSCRIPTIONS
+### =========================================================================
+
+### 17. Créer un élève (Rakoto Jean) -> Attendu : 201 Created
+POST {{baseUrl}}/api/eleves
+Content-Type: application/json
+
+{
+  "matricule": "EL-2026-001",
+  "nom": "Rakoto",
+  "prenom": "Jean",
+  "dateNaissance": "2020-05-14",
+  "sexe": "Masculin"
+}
+
+### 18. Créer un élève avec le même matricule (doublon) -> Attendu : 409 Conflict
+POST {{baseUrl}}/api/eleves
+Content-Type: application/json
+
+{
+  "matricule": "EL-2026-001",
+  "nom": "Rabe",
+  "prenom": "Paul",
+  "dateNaissance": "2020-03-10",
+  "sexe": "Masculin"
+}
+
+### 19. Rechercher les élèves par nom -> Attendu : 200 OK (liste paginée)
+GET {{baseUrl}}/api/eleves?recherche=Rakoto
+Accept: application/json
+
+### 20. Créer un parent (Rakoto Nirina) -> Attendu : 201 Created
+POST {{baseUrl}}/api/parents
+Content-Type: application/json
+
+{
+  "nom": "Rakoto",
+  "prenom": "Nirina",
+  "adresse": "Lot II M 45 Ambohibao Antananarivo",
+  "telephone": "0341234567",
+  "email": "nirina.rakoto@example.mg"
+}
+
+### 21. Rattacher le parent 1 à l'élève 1 comme contact principal -> Attendu : 201 Created
+POST {{baseUrl}}/api/eleves/1/parents
+Content-Type: application/json
+
+{
+  "parentId": 1,
+  "lien": "Pere",
+  "estContactPrincipal": true
+}
+
+### 22. Inscrire l'élève 1 dans la classe 1 (CPA) -> Attendu : 201 Created
+POST {{baseUrl}}/api/inscriptions
+Content-Type: application/json
+
+{
+  "eleveId": 1,
+  "classeId": 1,
+  "dateInscription": "2026-09-01"
+}
+
+### 23. Tenter une deuxième inscription pour le même élève la même année -> Attendu : 409 Conflict
+POST {{baseUrl}}/api/inscriptions
+Content-Type: application/json
+
+{
+  "eleveId": 1,
+  "classeId": 2,
+  "dateInscription": "2026-09-02"
+}
+
+### 24. Lister les élèves de la classe 1 (CPA) avec leur parent principal -> Attendu : 200 OK
+GET {{baseUrl}}/api/classes/1/eleves
+Accept: application/json
+
+### 25. Changer la classe de l'inscription 1 vers la classe 2 (CPB) avec historique -> Attendu : 200 OK
+PUT {{baseUrl}}/api/inscriptions/1/classe
+Content-Type: application/json
+
+{
+  "nouvelleClasseId": 2,
+  "motif": "Rééquilibrage des effectifs CPA / CPB"
+}

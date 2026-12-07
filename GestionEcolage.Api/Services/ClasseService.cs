@@ -5,7 +5,7 @@ using GestionEcolage.Api.Entities;
 using GestionEcolage.Api.Exceptions;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
-
+using GestionEcolage.Api.Exceptions;
 namespace GestionEcolage.Api.Services;
 
 public class ClasseService(AppDbContext db) : IClasseService
@@ -129,4 +129,49 @@ public class ClasseService(AppDbContext db) : IClasseService
 
     private static bool EstViolationIndexUnique(DbUpdateException ex) =>
         ex.InnerException is SqlException { Number: 2601 or 2627 };
+    
+        // Retourne les élèves inscrits dans une classe avec leur parent principal, adresse et téléphone
+    public async Task<IReadOnlyList<EleveClasseResponse>> GetElevesByClasseAsync(
+        int classeId,
+        CancellationToken cancellationToken = default)
+    {
+        var classeExiste = await db.Classes
+            .AsNoTracking()
+            .AnyAsync(c => c.Id == classeId, cancellationToken);
+
+        if (!classeExiste)
+        {
+            throw new NotFoundException($"La classe avec l'identifiant {classeId} est introuvable.");
+        }
+
+        return await db.Inscriptions
+            .AsNoTracking()
+            .Where(i => i.ClasseId == classeId)
+            .OrderBy(i => i.Eleve.Nom)
+            .ThenBy(i => i.Eleve.Prenom)
+            .Select(i => new EleveClasseResponse
+            {
+                InscriptionId = i.Id,
+                EleveId = i.EleveId,
+                Matricule = i.Eleve.Matricule,
+                Nom = i.Eleve.Nom,
+                Prenom = i.Eleve.Prenom,
+                DateNaissance = i.Eleve.DateNaissance,
+                Sexe = i.Eleve.Sexe,
+                ParentPrincipalNomComplet = i.Eleve.Parents
+                    .Where(ep => ep.EstContactPrincipal)
+                    .Select(ep => ep.Parent.Nom + " " + ep.Parent.Prenom)
+                    .FirstOrDefault(),
+                ParentPrincipalAdresse = i.Eleve.Parents
+                    .Where(ep => ep.EstContactPrincipal)
+                    .Select(ep => ep.Parent.Adresse)
+                    .FirstOrDefault(),
+                ParentPrincipalTelephone = i.Eleve.Parents
+                    .Where(ep => ep.EstContactPrincipal)
+                    .Select(ep => ep.Parent.Telephone)
+                    .FirstOrDefault()
+            })
+            .ToListAsync(cancellationToken);
+    }
+
 }

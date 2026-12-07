@@ -8,4 +8,5 @@ public interface IClasseService
 {
     Task<ClasseResponse> CreateAsync(CreateClasseRequest request, CancellationToken cancellationToken = default);
     Task<PagedResponse<ClasseResponse>> GetPagedAsync(ClasseListQuery query, CancellationToken cancellationToken = default);
+     Task<IReadOnlyList<EleveClasseResponse>> GetElevesByClasseAsync(int classeId, CancellationToken cancellationToken = default);
 }

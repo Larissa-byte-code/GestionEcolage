@@ -11,4 +11,7 @@ public class AnneeScolaire
 
     // Navigation vers les classes rattachées à cette année scolaire
     public ICollection<Classe> Classes { get; set; } = [];
+    
+    public ICollection<Inscription> Inscriptions { get; set; } = [];
+
 }

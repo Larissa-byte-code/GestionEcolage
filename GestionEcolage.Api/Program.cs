@@ -26,6 +26,10 @@ builder.Services.AddProblemDetails();
 // 4. Enregistrement des services métier dans le conteneur d'injection de dépendances (Scoped)
 builder.Services.AddScoped<IAnneeScolaireService, AnneeScolaireService>();
 builder.Services.AddScoped<IClasseService, ClasseService>();
+builder.Services.AddScoped<IEleveService, EleveService>();
+builder.Services.AddScoped<IParentService, ParentService>();
+builder.Services.AddScoped<IInscriptionService, InscriptionService>();
+
 
 var app = builder.Build();
 

@@ -11,9 +11,13 @@ public class AppDbContext : DbContext
     }
 
     // ---------- LES TABLES ----------
-    // Chaque DbSet correspond à une table dans SQL Server.
     public DbSet<AnneeScolaire> AnneesScolaires => Set<AnneeScolaire>();
     public DbSet<Classe> Classes => Set<Classe>();
+    public DbSet<Eleve> Eleves => Set<Eleve>();
+    public DbSet<Parent> Parents => Set<Parent>();
+    public DbSet<EleveParent> EleveParents => Set<EleveParent>();
+    public DbSet<Inscription> Inscriptions => Set<Inscription>();
+    public DbSet<HistoriqueChangementClasse> HistoriqueChangementsClasse => Set<HistoriqueChangementClasse>();
 
     // ---------- LES RÈGLES DE MAPPING ET DE RELATIONS ----------
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -26,27 +30,14 @@ public class AppDbContext : DbContext
             entity.ToTable("AnneesScolaires");
             entity.HasKey(a => a.Id);
 
-            // Libellé obligatoire (ex: "2026-2027") et unique : on refuse deux années avec le même nom
-            entity.Property(a => a.Libelle)
-                .HasMaxLength(20)
-                .IsRequired();
+            entity.Property(a => a.Libelle).HasMaxLength(20).IsRequired();
+            entity.HasIndex(a => a.Libelle).IsUnique();
 
-            entity.HasIndex(a => a.Libelle)
-                .IsUnique();
+            entity.Property(a => a.DateDebut).HasColumnType("date").IsRequired();
+            entity.Property(a => a.DateFin).HasColumnType("date").IsRequired();
+            entity.Property(a => a.EstCourante).IsRequired();
 
-            // Dates stockées en type SQL 'date' (sans heure)
-            entity.Property(a => a.DateDebut)
-                .HasColumnType("date")
-                .IsRequired();
-
-            entity.Property(a => a.DateFin)
-                .HasColumnType("date")
-                .IsRequired();
-
-            entity.Property(a => a.EstCourante)
-                .IsRequired();
-
-            // Index unique filtré : SQL Server garantit qu'une seule ligne peut avoir EstCourante = 1
+            // Une seule année courante à la fois
             entity.HasIndex(a => a.EstCourante)
                 .IsUnique()
                 .HasFilter("[EstCourante] = 1");
@@ -58,29 +49,123 @@ public class AppDbContext : DbContext
             entity.ToTable("Classes");
             entity.HasKey(c => c.Id);
 
-            // Niveau enregistré en entier (1 = TPS, 2 = PS...) pour que le tri suive l'ordre scolaire
-            entity.Property(c => c.Niveau)
-                .HasConversion<int>()
-                .IsRequired();
-
-            // Section enregistrée sous forme de chaîne d'un seul caractère ("A", "B"...)
-            entity.Property(c => c.Section)
-                .HasConversion<string>()
-                .HasMaxLength(1)
-                .IsRequired();
-
-            // Propriété calculée en C# uniquement : aucune colonne 'Nom' n'est créée dans SQL Server
+            entity.Property(c => c.Niveau).HasConversion<int>().IsRequired();
+            entity.Property(c => c.Section).HasConversion<string>().HasMaxLength(1).IsRequired();
             entity.Ignore(c => c.Nom);
 
-            // Unicité : pour une même année scolaire, on ne peut pas créer deux fois "CPA"
-            entity.HasIndex(c => new { c.AnneeScolaireId, c.Niveau, c.Section })
-                .IsUnique();
+            entity.HasIndex(c => new { c.AnneeScolaireId, c.Niveau, c.Section }).IsUnique();
 
-            // Relation : une classe appartient à UNE année scolaire ; une année a PLUSIEURS classes.
-            // Restrict : on refuse de supprimer une année scolaire tant qu'elle contient des classes.
             entity.HasOne(c => c.AnneeScolaire)
                 .WithMany(a => a.Classes)
                 .HasForeignKey(c => c.AnneeScolaireId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // ===== ÉLÈVES =====
+        modelBuilder.Entity<Eleve>(entity =>
+        {
+            entity.ToTable("Eleves");
+            entity.HasKey(e => e.Id);
+
+            entity.Property(e => e.Matricule).HasMaxLength(30).IsRequired();
+            entity.HasIndex(e => e.Matricule).IsUnique();
+
+            entity.Property(e => e.Nom).HasMaxLength(100).IsRequired();
+            entity.Property(e => e.Prenom).HasMaxLength(100).IsRequired();
+            entity.Property(e => e.DateNaissance).HasColumnType("date").IsRequired();
+            entity.Property(e => e.Sexe).HasConversion<string>().HasMaxLength(10).IsRequired();
+            entity.Property(e => e.EstActif).IsRequired();
+        });
+
+        // ===== PARENTS =====
+        modelBuilder.Entity<Parent>(entity =>
+        {
+            entity.ToTable("Parents");
+            entity.HasKey(p => p.Id);
+
+            entity.Property(p => p.Nom).HasMaxLength(100).IsRequired();
+            entity.Property(p => p.Prenom).HasMaxLength(100).IsRequired();
+            entity.Property(p => p.Adresse).HasMaxLength(250).IsRequired();
+            entity.Property(p => p.Telephone).HasMaxLength(30).IsRequired();
+            entity.Property(p => p.Telephone2).HasMaxLength(30);
+            entity.Property(p => p.Email).HasMaxLength(150);
+        });
+
+        // ===== LIAISON ÉLÈVE - PARENT =====
+        modelBuilder.Entity<EleveParent>(entity =>
+        {
+            entity.ToTable("EleveParents");
+            // Clé primaire composée : un parent ne peut pas être rattaché deux fois au même élève
+            entity.HasKey(ep => new { ep.EleveId, ep.ParentId });
+
+            entity.Property(ep => ep.Lien).HasConversion<string>().HasMaxLength(20).IsRequired();
+            entity.Property(ep => ep.EstContactPrincipal).IsRequired();
+
+            // Index unique filtré : garantit un seul contact principal par élève
+            entity.HasIndex(ep => ep.EleveId)
+                .IsUnique()
+                .HasFilter("[EstContactPrincipal] = 1");
+
+            entity.HasOne(ep => ep.Eleve)
+                .WithMany(e => e.Parents)
+                .HasForeignKey(ep => ep.EleveId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(ep => ep.Parent)
+                .WithMany(p => p.Enfants)
+                .HasForeignKey(ep => ep.ParentId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // ===== INSCRIPTIONS =====
+        modelBuilder.Entity<Inscription>(entity =>
+        {
+            entity.ToTable("Inscriptions");
+            entity.HasKey(i => i.Id);
+
+            entity.Property(i => i.DateInscription).HasColumnType("date").IsRequired();
+
+            // Un élève ne peut avoir qu'une seule inscription par année scolaire
+            entity.HasIndex(i => new { i.EleveId, i.AnneeScolaireId }).IsUnique();
+
+            entity.HasOne(i => i.Eleve)
+                .WithMany(e => e.Inscriptions)
+                .HasForeignKey(i => i.EleveId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(i => i.Classe)
+                .WithMany(c => c.Inscriptions)
+                .HasForeignKey(i => i.ClasseId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(i => i.AnneeScolaire)
+                .WithMany(a => a.Inscriptions)
+                .HasForeignKey(i => i.AnneeScolaireId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // ===== HISTORIQUE DES CHANGEMENTS DE CLASSE =====
+        modelBuilder.Entity<HistoriqueChangementClasse>(entity =>
+        {
+            entity.ToTable("HistoriqueChangementsClasse");
+            entity.HasKey(h => h.Id);
+
+            entity.Property(h => h.DateChangement).IsRequired();
+            entity.Property(h => h.Motif).HasMaxLength(250);
+
+            entity.HasOne(h => h.Inscription)
+                .WithMany(i => i.ChangementsClasse)
+                .HasForeignKey(h => h.InscriptionId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(h => h.AncienneClasse)
+                .WithMany()
+                .HasForeignKey(h => h.AncienneClasseId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(h => h.NouvelleClasse)
+                .WithMany()
+                .HasForeignKey(h => h.NouvelleClasseId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
     }

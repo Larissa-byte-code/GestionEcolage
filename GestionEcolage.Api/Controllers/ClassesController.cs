@@ -28,4 +28,14 @@ public class ClassesController(IClasseService classeService) : ControllerBase
         var pagedClasses = await classeService.GetPagedAsync(query, cancellationToken);
         return Ok(pagedClasses);
     }
+        // Retourne les élèves inscrits dans une classe avec leur parent principal, adresse et téléphone
+    [HttpGet("{id:int}/eleves")]
+    public async Task<ActionResult<IReadOnlyList<EleveClasseResponse>>> GetEleves(
+        int id,
+        CancellationToken cancellationToken)
+    {
+        var eleves = await classeService.GetElevesByClasseAsync(id, cancellationToken);
+        return Ok(eleves);
+    }
+
 }
