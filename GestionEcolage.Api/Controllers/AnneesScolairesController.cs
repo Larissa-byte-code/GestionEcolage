@@ -2,11 +2,14 @@
 using GestionEcolage.Api.DTOs;
 using GestionEcolage.Api.Services;
 using Microsoft.AspNetCore.Mvc;
+using GestionEcolage.Api.Entities;
+using Microsoft.AspNetCore.Authorization;
 
 namespace GestionEcolage.Api.Controllers;
 
 [ApiController]
 [Route("api/annees-scolaires")]
+[Authorize(Roles = nameof(RoleUtilisateur.Direction))]
 public class AnneesScolairesController(IAnneeScolaireService anneeScolaireService) : ControllerBase
 {
     // Crée une nouvelle année scolaire et renvoie 201 Created avec l'en-tête Location

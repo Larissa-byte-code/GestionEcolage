@@ -2,11 +2,16 @@
 using GestionEcolage.Api.DTOs;
 using GestionEcolage.Api.Services;
 using Microsoft.AspNetCore.Mvc;
+using GestionEcolage.Api.Entities;
+using Microsoft.AspNetCore.Authorization;
 
 namespace GestionEcolage.Api.Controllers;
 
 [ApiController]
 [Route("api/classes")]
+[Authorize(Roles = $"{nameof(RoleUtilisateur.Direction)},{nameof(RoleUtilisateur.Secretariat)}")]
+
+
 public class ClassesController(
     IClasseService classeService,
     IEtatPdfService etatPdfService) : ControllerBase

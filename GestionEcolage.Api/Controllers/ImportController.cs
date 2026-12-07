@@ -3,11 +3,15 @@ using GestionEcolage.Api.DTOs;
 using GestionEcolage.Api.Exceptions;
 using GestionEcolage.Api.Services;
 using Microsoft.AspNetCore.Mvc;
+using GestionEcolage.Api.Entities;
+using Microsoft.AspNetCore.Authorization;
 
 namespace GestionEcolage.Api.Controllers;
 
 [ApiController]
 [Route("api/import")]
+[Authorize(Roles = $"{nameof(RoleUtilisateur.Direction)},{nameof(RoleUtilisateur.Secretariat)}")]
+
 public class ImportController(IImportService importService) : ControllerBase
 {
     // Télécharge un fichier modèle Excel (.xlsx) prêt à remplir

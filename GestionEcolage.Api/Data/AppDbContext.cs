@@ -22,6 +22,9 @@ public class AppDbContext : DbContext
     public DbSet<Echeance> Echeances => Set<Echeance>();
     public DbSet<Paiement> Paiements => Set<Paiement>();
     public DbSet<AffectationPaiement> AffectationsPaiement => Set<AffectationPaiement>();
+    public DbSet<Utilisateur> Utilisateurs => Set<Utilisateur>();
+    public DbSet<JournalAudit> JournauxAudit => Set<JournalAudit>();
+
 
 
 
@@ -258,6 +261,35 @@ public class AppDbContext : DbContext
                 .HasForeignKey(a => a.EcheanceId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
+                // ===== UTILISATEURS =====
+        modelBuilder.Entity<Utilisateur>(entity =>
+        {
+            entity.ToTable("Utilisateurs");
+            entity.HasKey(u => u.Id);
+
+            entity.Property(u => u.Email).HasMaxLength(150).IsRequired();
+            entity.HasIndex(u => u.Email).IsUnique();
+
+            entity.Property(u => u.NomComplet ).HasMaxLength(120).IsRequired();
+            entity.Property(u => u.MotDePasseHash).HasMaxLength(500).IsRequired();
+            entity.Property(u => u.Role).HasConversion<string>().HasMaxLength(20).IsRequired();
+            entity.Property(u => u.EstActif).IsRequired();
+        });
+
+                // ===== JOURNAL D'AUDIT =====
+        modelBuilder.Entity<JournalAudit>(entity =>
+        {
+            entity.ToTable("JournauxAudit");
+            entity.HasKey(j => j.Id);
+
+            entity.Property(j => j.UtilisateurEmail).HasMaxLength(150).IsRequired();
+            entity.Property(j => j.DateUtc).IsRequired();
+            entity.Property(j => j.Action).HasMaxLength(50).IsRequired();
+            entity.Property(j => j.Entite).HasMaxLength(50).IsRequired();
+            entity.Property(j => j.Detail).HasMaxLength(500).IsRequired();
+        });
+
+
 
     }
 }

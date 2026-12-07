@@ -384,3 +384,55 @@ Accept: application/json
 
 ### 50. Télécharger le journal des encaissements en PDF -> Attendu : 200 OK (application/pdf)
 GET {{baseUrl}}/api/etats/encaissements/pdf
+### =========================================================================
+### ÉTAPE 7 : AUTHENTIFICATION JWT, RÔLES ET JOURNAL D'AUDIT
+### =========================================================================
+
+### 51. Tenter d'accéder aux tarifs sans jeton -> Attendu : 401 Unauthorized
+GET {{baseUrl}}/api/tarifs
+
+### 52. Connexion Direction par défaut -> Attendu : 200 OK (récupère automatiquement le token)
+# @name loginDirection
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "direction@ecole.mg",
+  "motDePasse": "Direction2026!"
+}
+
+###
+@tokenDirection = {{loginDirection.response.body.token}}
+
+### 53. Créer un utilisateur Caissier avec le jeton Direction -> Attendu : 201 Created
+POST {{baseUrl}}/api/auth/utilisateurs
+Authorization: Bearer {{tokenDirection}}
+Content-Type: application/json
+
+{
+  "email": "caisse@ecole.mg",
+  "nomComplet": "Rasoanaivo Hanta",
+  "motDePasse": "Caissier2026!",
+  "role": "Caissier"
+}
+
+### 54. Connexion avec le compte Caissier -> Attendu : 200 OK
+# @name loginCaissier
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "caisse@ecole.mg",
+  "motDePasse": "Caissier2026!"
+}
+
+###
+@tokenCaissier = {{loginCaissier.response.body.token}}
+
+### 55. Tenter d'accéder aux tarifs avec le jeton Caissier -> Attendu : 403 Forbidden
+GET {{baseUrl}}/api/tarifs
+Authorization: Bearer {{tokenCaissier}}
+
+### 56. Consulter le journal d'audit avec le jeton Direction -> Attendu : 200 OK
+GET {{baseUrl}}/api/auth/audit
+Authorization: Bearer {{tokenDirection}}

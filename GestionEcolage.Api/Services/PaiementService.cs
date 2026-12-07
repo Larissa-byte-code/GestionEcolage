@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GestionEcolage.Api.Services;
 
-public class PaiementService(AppDbContext db) : IPaiementService
+public class PaiementService(AppDbContext db, IAuditService auditService) : IPaiementService
 {
     public async Task<PaiementResponse> CreateAsync(
         CreatePaiementRequest request,
@@ -119,6 +119,12 @@ public class PaiementService(AppDbContext db) : IPaiementService
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
+        await auditService.EnregistrerAsync(
+            "PAIEMENT_CREE",
+            "Paiement",
+            $"Reçu {paiement.NumeroRecu} encaissé ({paiement.MontantTotal:N0} Ar, {paiement.Mode}) pour {inscription.Eleve.Matricule}",
+            cancellationToken);
+
         return MapToResponse(paiement, inscription, parentPayeur);
     }
 
@@ -155,6 +161,12 @@ public class PaiementService(AppDbContext db) : IPaiementService
         paiement.DateAnnulation = DateTime.UtcNow;
 
         await db.SaveChangesAsync(cancellationToken);
+
+        await auditService.EnregistrerAsync(
+            "PAIEMENT_ANNULE",
+            "Paiement",
+            $"Annulation du reçu {paiement.NumeroRecu} ({paiement.MontantTotal:N0} Ar) — Motif : {paiement.MotifAnnulation}",
+            cancellationToken);
 
         return MapToResponse(paiement, paiement.Inscription, paiement.Parent);
     }
@@ -237,9 +249,10 @@ public class PaiementService(AppDbContext db) : IPaiementService
         return CalculerSituation(anneeCible.Libelle, echeances);
     }
 
-       public async Task<SituationFinanciereResponse> GetSituationParentAsync(
+    public async Task<SituationFinanciereResponse> GetSituationParentAsync(
         int parentId,
         int? anneeScolaireId = null,
+
         CancellationToken cancellationToken = default)
     {
         var parentExiste = await db.Parents.AsNoTracking().AnyAsync(p => p.Id == parentId, cancellationToken);

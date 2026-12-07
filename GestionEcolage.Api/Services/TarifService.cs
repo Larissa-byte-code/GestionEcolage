@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GestionEcolage.Api.Services;
 
-public class TarifService(AppDbContext db) : ITarifService
+public class TarifService(AppDbContext db, IAuditService auditService) : ITarifService
 {
     public async Task<TarifResponse> UpsertTarifAsync(
         UpsertTarifRequest request,
@@ -42,6 +42,12 @@ public class TarifService(AppDbContext db) : ITarifService
         }
 
         await db.SaveChangesAsync(cancellationToken);
+
+        await auditService.EnregistrerAsync(
+            "TARIF_MODIFIE",
+            "Tarif",
+            $"Tarif {tarif.Cycle} fixé à {tarif.MontantMensuel:N0} Ar/mois (Année ID {tarif.AnneeScolaireId})",
+            cancellationToken);
 
         return new TarifResponse
         {

@@ -2,6 +2,8 @@
 using GestionEcolage.Api.DTOs;
 using GestionEcolage.Api.Services;
 using Microsoft.AspNetCore.Mvc;
+using GestionEcolage.Api.Entities;
+using Microsoft.AspNetCore.Authorization;
 
 namespace GestionEcolage.Api.Controllers;
 
@@ -10,6 +12,7 @@ namespace GestionEcolage.Api.Controllers;
 public class EtatsController(IEtatPdfService etatPdfService) : ControllerBase
 {
     [HttpGet("impayes")]
+    [Authorize]
     public async Task<ActionResult<EtatImpayesResponse>> GetImpayes(
         [FromQuery] int? classeId,
         [FromQuery] int? mois,
@@ -21,6 +24,7 @@ public class EtatsController(IEtatPdfService etatPdfService) : ControllerBase
     }
 
     [HttpGet("impayes/pdf")]
+    [Authorize]
     public async Task<IActionResult> GetImpayesPdf(
         [FromQuery] int? classeId,
         [FromQuery] int? mois,
@@ -32,6 +36,7 @@ public class EtatsController(IEtatPdfService etatPdfService) : ControllerBase
     }
 
     [HttpGet("encaissements")]
+    [Authorize(Roles = $"{nameof(RoleUtilisateur.Direction)},{nameof(RoleUtilisateur.Caissier)}")]
     public async Task<ActionResult<JournalEncaissementsResponse>> GetEncaissements(
         [FromQuery] DateOnly? dateDebut,
         [FromQuery] DateOnly? dateFin,
@@ -43,6 +48,8 @@ public class EtatsController(IEtatPdfService etatPdfService) : ControllerBase
     }
 
     [HttpGet("encaissements/pdf")]
+    
+[Authorize(Roles = $"{nameof(RoleUtilisateur.Direction)},{nameof(RoleUtilisateur.Caissier)}")]
     public async Task<IActionResult> GetEncaissementsPdf(
         [FromQuery] DateOnly? dateDebut,
         [FromQuery] DateOnly? dateFin,

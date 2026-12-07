@@ -2,11 +2,14 @@
 using GestionEcolage.Api.DTOs;
 using GestionEcolage.Api.Services;
 using Microsoft.AspNetCore.Mvc;
+using GestionEcolage.Api.Entities;
+using Microsoft.AspNetCore.Authorization;
 
 namespace GestionEcolage.Api.Controllers;
 
 [ApiController]
 [Route("api/eleves")]
+[Authorize(Roles = $"{nameof(RoleUtilisateur.Direction)},{nameof(RoleUtilisateur.Secretariat)}")]
 public class ElevesController(
     IEleveService eleveService,
     IPaiementService paiementService) : ControllerBase
@@ -57,6 +60,7 @@ public class ElevesController(
     }
 
     [HttpGet("{id:int}/situation")]
+    [Authorize]
     public async Task<ActionResult<SituationFinanciereResponse>> GetSituation(
         int id,
         [FromQuery] int? anneeScolaireId,
