@@ -52,7 +52,7 @@ export default function DashboardPage() {
             <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-gold-300">
               <Sparkles className="size-3.5" /> {user ? ROLE_LABEL[user.role] : ""}
             </p>
-            <h1 className="mt-4 text-3xl font-extrabold tracking-tight">Bonjour, {user?.nomComplet?.split(" ")[0]} 👋</h1>
+            <h1 className="mt-4 text-3xl font-extrabold tracking-tight">Bonjour, {user?.nomComplet?.split(" ")[0]} </h1>
             <p className="mt-1 text-navy-200">
               {now.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
             </p>
