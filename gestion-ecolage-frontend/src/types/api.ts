@@ -82,11 +82,12 @@ export interface ClasseResponse {
   effectif?: number;
 }
 export interface EleveClasseResponse {
-  inscriptionId?: number;
-  eleveId?: number;
-  matricule?: string;
-  nom?: string;
-  prenom?: string;
+  inscriptionId: number;
+  eleveId: number;
+  matricule: string;
+  nom: string;
+  prenom: string;
+  parentPrincipalNomComplet?: string | null;
   sexe?: Sexe;
   dateNaissance?: string;
   parentPrincipal?: string;
@@ -143,10 +144,12 @@ export interface InscriptionResponse {
   id: number;
   eleveId: number;
   classeId: number;
+  eleveMatricule: string;
+  eleveNomComplet: string;
   dateInscription: string;
-  eleveNom?: string;
-  classeNom?: string;
-  anneeScolaireLibelle?: string;
+  classeNom: string;
+  anneeScolaireId: number;
+  anneeScolaireLibelle: string;
   [key: string]: unknown;
 }
 export interface EcheanceResponse {
@@ -185,6 +188,7 @@ export interface PaiementRequest {
 export interface PaiementResponse {
   id: number;
   numeroRecu: string;
+  inscriptionId: number;
   datePaiementUtc?: string;
   datePaiement?: string;
   montant?: number;
@@ -193,8 +197,9 @@ export interface PaiementResponse {
   mode: ModePaiement;
   reference?: string | null;
   notes?: string | null;
-  eleveNom?: string;
-  classeNom?: string;
+  eleveMatricule: string;
+  eleveNomComplet: string;
+  classeNom: string;
   parentNom?: string;
   estAnnule?: boolean;
   motifAnnulation?: string | null;
