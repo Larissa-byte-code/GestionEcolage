@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Ban, Banknote, FileDown, Plus, ReceiptText, Smartphone } from "lucide-react";
-import { paiementsApi } from "@/services/api";
+import { anneesApi, classesApi, listerToutesLesPages, paiementsApi } from "@/services/api";
 import { useApiMutation, safeDownload } from "@/hooks/useApiMutation";
 import { useAuth } from "@/auth/AuthContext";
 import { Can } from "@/auth/guards";
@@ -13,21 +13,74 @@ import { ClasseSelect } from "@/components/pickers";
 import { ModeBadge } from "@/components/data";
 import { formatAriary, formatDateTime } from "@/lib/format";
 import { getErrorMessage } from "@/lib/http";
-import type { ModePaiement, PaiementResponse } from "@/types/api";
+import type { EleveClasseResponse, ModePaiement, PaiementResponse } from "@/types/api";
+
+interface EleveInscritOption {
+  inscriptionId: number;
+  nomComplet: string;
+  classeNom: string;
+  anneeScolaireLibelle: string;
+  parentPrincipalNomComplet: string | null;
+}
+
+async function listerElevesInscrits(toutesLesAnnees: boolean): Promise<EleveInscritOption[]> {
+  const classes = toutesLesAnnees
+    ? (
+      await Promise.all(
+        (await anneesApi.lister()).map(async (annee) => {
+          const page = await listerToutesLesPages((page, pageSize) =>
+            classesApi.lister({ anneeScolaireId: annee.id, page, pageSize }),
+          );
+          return page.items.map((classe) => ({ ...classe, anneeScolaireLibelle: annee.libelle }));
+        }),
+      )
+    ).flat()
+    : (
+      await listerToutesLesPages((page, pageSize) => classesApi.lister({ page, pageSize }))
+    ).items.map((classe) => ({
+      ...classe,
+      anneeScolaireLibelle: classe.anneeScolaireLibelle ?? `Année #${classe.anneeScolaireId}`,
+    }));
+
+  const elevesParClasse = await Promise.all(
+    classes.map(async (classe) => {
+      const eleves: EleveClasseResponse[] = await classesApi.eleves(classe.id);
+      return eleves.map((eleve) => ({
+        inscriptionId: eleve.inscriptionId,
+        nomComplet: `${eleve.nom} ${eleve.prenom}`,
+        classeNom: classe.nom,
+        anneeScolaireLibelle: classe.anneeScolaireLibelle,
+        parentPrincipalNomComplet: eleve.parentPrincipalNomComplet ?? null,
+      }));
+    }),
+  );
+
+  return elevesParClasse.flat().sort((a, b) => a.nomComplet.localeCompare(b.nomComplet, "fr"));
+}
 
 function EncaisserModal({ open, onClose, inscriptionInitiale }: { open: boolean; onClose: () => void; inscriptionInitiale: string }) {
+  const { hasRole } = useAuth();
+  const direction = hasRole("Direction");
+  const peutListerClasses = hasRole("Direction", "Secretariat");
   const [inscriptionId, setInscriptionId] = useState(inscriptionInitiale);
   const [nombreMois, setNombreMois] = useState(1);
   const [mode, setMode] = useState<ModePaiement>("Especes");
   const [reference, setReference] = useState("");
-  const [parentId, setParentId] = useState("");
   const [notes, setNotes] = useState("");
   const [recu, setRecu] = useState<PaiementResponse | null>(null);
+
+  const eleves = useQuery({
+    queryKey: ["classes", "eleves-encaissement", direction ? "toutes-annees" : "annee-courante"],
+    queryFn: () => listerElevesInscrits(direction),
+    enabled: open && peutListerClasses,
+  });
+  const inscriptionSelectionValide = eleves.data?.some((e) => String(e.inscriptionId) === inscriptionId) ?? false;
+  const eleveSelectionne = eleves.data?.find((e) => String(e.inscriptionId) === inscriptionId);
 
   useEffect(() => {
     if (open) {
       setInscriptionId(inscriptionInitiale);
-      setNombreMois(1); setMode("Especes"); setReference(""); setParentId(""); setNotes(""); setRecu(null);
+      setNombreMois(1); setMode("Especes"); setReference(""); setNotes(""); setRecu(null);
     }
   }, [open, inscriptionInitiale]);
 
@@ -41,7 +94,7 @@ function EncaisserModal({ open, onClose, inscriptionInitiale }: { open: boolean;
     e.preventDefault();
     m.mutate({
       inscriptionId: Number(inscriptionId),
-      parentId: parentId ? Number(parentId) : null,
+      parentId: null,
       nombreMois,
       mode,
       reference: mode === "MobileMoney" ? reference.trim() : null,
@@ -79,14 +132,31 @@ function EncaisserModal({ open, onClose, inscriptionInitiale }: { open: boolean;
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>Annuler</Button>
-          <Button form="pay-form" type="submit" variant="gold" loading={m.isPending}>Encaisser</Button>
+          <Button form="pay-form" type="submit" variant="gold" loading={m.isPending} disabled={!inscriptionSelectionValide || eleves.isLoading || !!eleves.error || !peutListerClasses}>Encaisser</Button>
         </>
       }
     >
       <form id="pay-form" onSubmit={submit} className="space-y-5">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="N° d'inscription" required>
-            <input className="input" type="number" min={1} required value={inscriptionId} onChange={(e) => setInscriptionId(e.target.value)} />
+          <Field label="Élève" required>
+            <select className="input" required value={inscriptionId} onChange={(e) => setInscriptionId(e.target.value)} disabled={eleves.isLoading || !!eleves.error || !peutListerClasses}>
+              <option value="" disabled>
+                {eleves.isLoading ? "Chargement des élèves…" : "Choisir un élève"}
+              </option>
+              {eleves.data?.map((eleve) => (
+                <option key={eleve.inscriptionId} value={eleve.inscriptionId}>
+                  {eleve.nomComplet} · {eleve.classeNom} · {eleve.anneeScolaireLibelle}
+                  {eleve.parentPrincipalNomComplet ? ` · Parent : ${eleve.parentPrincipalNomComplet}` : ""}
+                </option>
+              ))}
+            </select>
+            {eleves.error && <div className="mt-2"><ErrorBox message={getErrorMessage(eleves.error)} /></div>}
+            {!peutListerClasses && (
+              <p className="mt-1.5 text-xs text-rose-600">Votre rôle ne permet pas de consulter les élèves des classes.</p>
+            )}
+            {!eleves.isLoading && !eleves.error && !eleves.data?.length && peutListerClasses && (
+              <p className="mt-1.5 text-xs text-slate-500">Aucune inscription trouvée dans les classes disponibles.</p>
+            )}
           </Field>
           <Field label="Nombre de mois" required>
             <div className="flex items-center gap-2">
@@ -124,8 +194,12 @@ function EncaisserModal({ open, onClose, inscriptionInitiale }: { open: boolean;
           </Field>
         )}
 
-        <Field label="ID du parent payeur" hint="Optionnel — par défaut, le contact principal de l'élève.">
-          <input className="input" type="number" min={1} value={parentId} onChange={(e) => setParentId(e.target.value)} />
+        <Field label="Parent payeur" hint="Le contact principal de l'élève est associé automatiquement au paiement.">
+          <div className="input flex items-center bg-slate-50 text-slate-600">
+            {eleveSelectionne?.parentPrincipalNomComplet ?? (
+              inscriptionSelectionValide ? "Aucun parent principal associé" : "Sélectionnez un élève"
+            )}
+          </div>
         </Field>
         <Field label="Notes">
           <textarea className="input min-h-20" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Avance 1er trimestre" />
@@ -220,7 +294,7 @@ export default function PaiementsPage() {
                   <th className="th">Reçu</th>
                   <th className="th">Date</th>
                   <th className="th">Élève</th>
-                  <th className="th">Mois</th>
+                  <th className="th">Classe</th>
                   <th className="th">Mode</th>
                   <th className="th text-right">Montant</th>
                   <th className="th">Statut</th>
@@ -232,11 +306,8 @@ export default function PaiementsPage() {
                 <tr key={p.id} className={p.estAnnule ? "opacity-60" : ""}>
                   <td className="td font-mono text-xs font-semibold text-navy-800">{p.numeroRecu}</td>
                   <td className="td text-slate-500">{formatDateTime(p.datePaiementUtc ?? p.datePaiement)}</td>
-                  <td className="td">
-                    <p className="font-semibold text-navy-950">{p.eleveNom ?? "—"}</p>
-                    {p.classeNom && <p className="text-xs text-slate-400">{p.classeNom}</p>}
-                  </td>
-                  <td className="td">{p.nombreMois ?? "—"}</td>
+                  <td className="td font-semibold text-navy-950">{p.eleveNomComplet ?? "—"}</td>
+                  <td className="td">{p.classeNom ?? "—"}</td>
                   <td className="td">
                     <ModeBadge mode={p.mode} />
                     {p.reference && <p className="mt-1 font-mono text-[11px] text-slate-400">{p.reference}</p>}
