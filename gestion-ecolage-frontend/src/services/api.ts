@@ -15,6 +15,27 @@ import type {
 
 type Id = number | string;
 
+export async function listerToutesLesPages<T>(
+  lister: (page: number, pageSize: number) => Promise<PagedResponse<T>>,
+): Promise<PagedResponse<T>> {
+  const pageSize = 50;
+  const firstPage = await lister(1, pageSize);
+  const items = [...firstPage.items];
+
+  for (let page = 2; page <= firstPage.totalPages; page += 1) {
+    const result = await lister(page, pageSize);
+    items.push(...result.items);
+  }
+
+  return {
+    ...firstPage,
+    items,
+    page: 1,
+    pageSize: items.length,
+    totalPages: firstPage.totalCount === 0 ? 0 : 1,
+  };
+}
+
 /* ---------- Module 1 : Auth, utilisateurs & audit (4) ---------- */
 export const authApi = {
   login: (body: LoginRequest) => http.post<LoginResponse>("/api/auth/login", body).then((r) => r.data),

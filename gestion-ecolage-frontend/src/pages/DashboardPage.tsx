@@ -154,7 +154,7 @@ export default function DashboardPage() {
             {derniers.data.items.map((p) => (
               <tr key={p.id}>
                 <td className="td font-mono text-xs font-semibold text-navy-800">{p.numeroRecu}</td>
-                <td className="td">{p.eleveNom ?? "—"}</td>
+                <td className="td">{p.eleveNomComplet ?? "—"}</td>
                 <td className="td text-slate-500">{formatDateTime(p.datePaiementUtc ?? p.datePaiement)}</td>
                 <td className="td"><ModeBadge mode={p.mode} /></td>
                 <td className="td text-right font-semibold tabular-nums text-navy-950">
