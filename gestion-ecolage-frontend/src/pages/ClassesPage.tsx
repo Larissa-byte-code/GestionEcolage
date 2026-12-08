@@ -2,13 +2,38 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { FileDown, Plus, School, Users } from "lucide-react";
-import { classesApi, listerToutesLesPages } from "@/services/api";
+import { anneesApi, classesApi, listerToutesLesPages } from "@/services/api";
+import { useAuth } from "@/auth/AuthContext";
 import { useApiMutation, safeDownload } from "@/hooks/useApiMutation";
 import { Badge, Button, Card, EmptyState, ErrorBox, Field, Modal, PageHeader, Pagination, Spinner, Table } from "@/components/ui";
 import { AnneeSelect } from "@/components/pickers";
 import { CYCLE_LABEL, NIVEAU_LABEL, NIVEAUX, SECTIONS } from "@/lib/enums";
 import { getErrorMessage } from "@/lib/http";
-import type { ClasseResponse, EleveClasseResponse, Niveau, Section } from "@/types/api";
+import type { ClasseResponse, EleveClasseResponse, Niveau, PagedResponse, Section } from "@/types/api";
+
+async function listerClassesToutesAnnees(niveau: Niveau | ""): Promise<PagedResponse<ClasseResponse>> {
+  const annees = await anneesApi.lister();
+  const classesParAnnee = await Promise.all(
+    annees.map(async (annee) => {
+      const classes = await listerToutesLesPages((page, pageSize) =>
+        classesApi.lister({ anneeScolaireId: annee.id, niveau, page, pageSize }),
+      );
+      return classes.items.map((classe) => ({
+        ...classe,
+        anneeScolaireLibelle: annee.libelle,
+      }));
+    }),
+  );
+  const items = classesParAnnee.flat();
+
+  return {
+    items,
+    page: 1,
+    pageSize: items.length,
+    totalCount: items.length,
+    totalPages: items.length === 0 ? 0 : 1,
+  };
+}
 
 function NouvelleClasseModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [annee, setAnnee] = useState("");
@@ -119,6 +144,8 @@ function ElevesClasseModal({ classe, onClose }: { classe: ClasseResponse | null;
 }
 
 export default function ClassesPage() {
+  const { hasRole } = useAuth();
+  const isDirection = hasRole("Direction");
   const [annee, setAnnee] = useState("");
   const [niveau, setNiveau] = useState<Niveau | "">("");
   const [page, setPage] = useState(1);
@@ -128,12 +155,11 @@ export default function ClassesPage() {
 
   const q = useQuery({
     queryKey: ["classes", annee, niveau, page],
-    queryFn: () => {
-      const filters = { anneeScolaireId: annee, niveau };
-      return !annee && !niveau
-        ? listerToutesLesPages((page, pageSize) => classesApi.lister({ ...filters, page, pageSize }))
-        : classesApi.lister({ ...filters, page, pageSize: 24 });
-    },
+    queryFn: () => annee
+      ? classesApi.lister({ anneeScolaireId: annee, niveau, page, pageSize: 24 })
+      : isDirection
+        ? listerClassesToutesAnnees(niveau)
+        : listerToutesLesPages((page, pageSize) => classesApi.lister({ niveau, page, pageSize })),
     placeholderData: keepPreviousData,
   });
 
