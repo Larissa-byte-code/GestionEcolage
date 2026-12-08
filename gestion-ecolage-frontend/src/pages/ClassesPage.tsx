@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { FileDown, Plus, School, Users } from "lucide-react";
-import { classesApi } from "@/services/api";
+import { classesApi, listerToutesLesPages } from "@/services/api";
 import { useApiMutation, safeDownload } from "@/hooks/useApiMutation";
 import { Badge, Button, Card, EmptyState, ErrorBox, Field, Modal, PageHeader, Pagination, Spinner, Table } from "@/components/ui";
 import { AnneeSelect } from "@/components/pickers";
@@ -128,7 +128,12 @@ export default function ClassesPage() {
 
   const q = useQuery({
     queryKey: ["classes", annee, niveau, page],
-    queryFn: () => classesApi.lister({ anneeScolaireId: annee, niveau, page, pageSize: 24 }),
+    queryFn: () => {
+      const filters = { anneeScolaireId: annee, niveau };
+      return !annee && !niveau
+        ? listerToutesLesPages((page, pageSize) => classesApi.lister({ ...filters, page, pageSize }))
+        : classesApi.lister({ ...filters, page, pageSize: 24 });
+    },
     placeholderData: keepPreviousData,
   });
 

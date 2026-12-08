@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Archive, BookOpenCheck, GraduationCap, Link2, Pencil, Plus, Search, Wallet } from "lucide-react";
-import { elevesApi, parentsApi } from "@/services/api";
+import { elevesApi, listerToutesLesPages, parentsApi } from "@/services/api";
 import { useApiMutation } from "@/hooks/useApiMutation";
 import { useDebounce } from "@/hooks/useDebounce";
 import {
@@ -149,7 +149,13 @@ export default function ElevesPage() {
 
   const q = useQuery({
     queryKey: ["eleves", dRecherche, statut, page],
-    queryFn: () => elevesApi.lister({ recherche: dRecherche, estActif: statut === "" ? "" : statut === "true", page, pageSize: 15 }),
+    queryFn: () => {
+      const estActif: boolean | "" = statut === "" ? "" : statut === "true";
+      const filters = { recherche: dRecherche, estActif };
+      return statut === ""
+        ? listerToutesLesPages((page, pageSize) => elevesApi.lister({ ...filters, page, pageSize }))
+        : elevesApi.lister({ ...filters, page, pageSize: 15 });
+    },
     placeholderData: keepPreviousData,
   });
 
