@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Mail, MapPin, Pencil, Phone, Plus, Search, Users, Wallet } from "lucide-react";
-import { parentsApi } from "@/services/api";
+import { listerToutesLesPages, parentsApi } from "@/services/api";
 import { useApiMutation } from "@/hooks/useApiMutation";
 import { useDebounce } from "@/hooks/useDebounce";
 import { Button, Card, EmptyState, ErrorBox, Field, IconButton, Modal, PageHeader, Pagination, Spinner, Table } from "@/components/ui";
@@ -64,7 +64,7 @@ export default function ParentsPage() {
 
   const q = useQuery({
     queryKey: ["parents", dRecherche, page],
-    queryFn: () => parentsApi.lister({ recherche: dRecherche, page, pageSize: 15 }),
+    queryFn: () => listerToutesLesPages((page, pageSize) => parentsApi.lister({ recherche: dRecherche, page, pageSize })),
     placeholderData: keepPreviousData,
   });
   const sit = useQuery({
